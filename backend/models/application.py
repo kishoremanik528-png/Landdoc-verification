@@ -21,6 +21,13 @@ class Application(db.Model):
         index=True
     )
 
+    applicant_id = db.Column(
+        db.Integer,
+        db.ForeignKey("applicants.id"),
+        nullable=True,
+        index=True,
+    )
+
     applicant_name = db.Column(
         db.String(255),
         nullable=True

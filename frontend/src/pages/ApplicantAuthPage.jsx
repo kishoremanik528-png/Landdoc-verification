@@ -7,8 +7,8 @@ const ApplicantAuthPage = ({ onAuthSuccess, onBackToRoleSelection }) => {
   const [fullName, setFullName] = useState('Kishore Kumar');
   const [email, setEmail] = useState('kishore.kumar@gmail.com');
   const [phone, setPhone] = useState('9876543210');
-  const [password, setPassword] = useState('••••••••');
-  const [confirmPassword, setConfirmPassword] = useState('••••••••');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [phoneError, setPhoneError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -38,17 +38,11 @@ const ApplicantAuthPage = ({ onAuthSuccess, onBackToRoleSelection }) => {
     setLoading(true);
     try {
       if (isRegister) {
-        await applicantRegister({ name: fullName, email, phone_number: phone });
+        const response = await applicantRegister({ name: fullName, email, phone_number: phone, password });
+        if (onAuthSuccess) onAuthSuccess(response.applicant);
       } else {
-        await applicantLogin({ email, name: fullName, phone_number: phone });
-      }
-      if (onAuthSuccess) {
-        onAuthSuccess({
-          name: fullName || 'Kishore Kumar',
-          email: email || 'applicant@example.com',
-          phone_number: phone.replace(/[\s\-]/g, ''),
-          role: 'APPLICANT'
-        });
+        const response = await applicantLogin({ email, password });
+        if (onAuthSuccess) onAuthSuccess(response.applicant);
       }
     } catch (err) {
       console.error(err);

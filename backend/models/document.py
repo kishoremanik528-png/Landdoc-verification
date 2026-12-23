@@ -87,7 +87,6 @@ class Document(db.Model):
             "application_id": self.application_id,
             "document_type": self.document_type,
             "original_file_name": self.original_file_name,
-            "file_path": self.file_path,
             "file_type": self.file_type,
             "file_size": self.file_size,
             "processing_status": self.processing_status,

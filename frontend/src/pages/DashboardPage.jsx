@@ -21,7 +21,7 @@ import RelationshipGraph from '../components/RelationshipGraph';
 import OwnershipChainTimeline from '../components/OwnershipChainTimeline';
 import GisMapView from '../components/GisMapView';
 import OfficerReviewPanel from '../components/OfficerReviewPanel';
-import { getVerificationResults, getApplicationSummary, getApplications } from '../services/api';
+import { downloadApplicationPdf, getVerificationResults, getApplicationSummary, getApplications } from '../services/api';
 
 const DashboardPage = ({ appId, officer }) => {
   const [data, setData] = useState(null);
@@ -70,7 +70,7 @@ const DashboardPage = ({ appId, officer }) => {
     if (!targetAppId) return;
     setPdfLoading(true);
     try {
-      window.open(`http://127.0.0.1:5000/api/applications/${targetAppId}/document`, '_blank');
+      await downloadApplicationPdf(targetAppId);
     } catch (e) {
       console.error("PDF download failed", e);
     } finally {

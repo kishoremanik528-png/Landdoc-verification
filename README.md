@@ -1,6 +1,8 @@
 # 🛡️ LANDGUARD AI
 ### AI-Assisted Land Document Verification & Risk Analysis Platform for Government Officers
 
+> Production deployment instructions for Vercel, Render, PostgreSQL, authentication, storage, migrations, and verification limitations are in [DEPLOYMENT.md](./DEPLOYMENT.md).
+
 ---
 
 ## 📌 Problem Statement
@@ -55,7 +57,6 @@ python -m venv .venv
 
 # Install requirements
 pip install -r requirements.txt
-pip install reportlab
 
 # Run Flask server
 python app.py

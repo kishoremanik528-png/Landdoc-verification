@@ -5,13 +5,16 @@ from flask import Blueprint, request, jsonify
 from database.database import db
 from models.application import Application
 from models.document import Document
+from utils.auth import can_access_application, require_auth
 
 app_bp = Blueprint('application_routes', __name__)
 
 @app_bp.route('/api/applications', methods=['POST'])
+@require_auth('APPLICANT', 'OFFICER')
 def create_application():
     data = request.get_json() or {}
-    applicant_name = data.get('applicant_name', 'Applicant')
+    identity = request.landguard_identity
+    applicant_name = str(data.get('applicant_name', 'Applicant')).strip()[:255]
     guardian_name = data.get('guardian_name', None)
     phone_number = data.get('phone_number', None)
     district = data.get('district', 'Trichy')
@@ -47,17 +50,23 @@ def create_application():
         status='PENDING',
         processing_status='NOT_STARTED'
     )
+    if identity.get('role') == 'APPLICANT':
+        app.applicant_id = identity['subject_id']
     db.session.add(app)
     db.session.commit()
 
     return jsonify({"success": True, "application": app.to_dict()}), 201
 
 @app_bp.route('/api/applications', methods=['GET'])
+@require_auth('APPLICANT', 'OFFICER')
 def get_applications_history():
+    identity = request.landguard_identity
     district = request.args.get('district')
     taluk = request.args.get('taluk')
     
     query = Application.query
+    if identity.get('role') == 'APPLICANT':
+        query = query.filter_by(applicant_id=identity['subject_id'])
     if district and district.lower() != 'all':
         query = query.filter(Application.district.ilike(f"%{district}%"))
     if taluk and taluk.lower() != 'all':
@@ -67,10 +76,13 @@ def get_applications_history():
     return jsonify({"success": True, "applications": [a.to_dict() for a in apps]}), 200
 
 @app_bp.route('/api/applications/<application_id>', methods=['GET'])
+@require_auth('APPLICANT', 'OFFICER')
 def get_application_details(application_id):
     app = Application.query.filter_by(application_id=application_id).first()
     if not app:
         return jsonify({"success": False, "message": "Application not found"}), 404
+    if not can_access_application(app):
+        return jsonify({"success": False, "message": "You are not authorized to access this application."}), 403
 
     app_dict = app.to_dict()
     docs = [d.to_dict() for d in Document.query.filter_by(application_id=app.id).all()]

@@ -1,5 +1,6 @@
 import os
 from datetime import datetime
+from pathlib import Path
 from reportlab.lib.pagesizes import letter
 from reportlab.lib import colors
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -14,11 +15,17 @@ from models.extracted_field import ExtractedField
 from models.data_correction import DataCorrection
 from models.workflow_approval import WorkflowApproval
 from models.officer import Officer
+from flask import current_app
 
 class PDFService:
-    def __init__(self, output_dir="generated_pdfs"):
+    def __init__(self, output_dir=None):
         self.output_dir = output_dir
-        os.makedirs(self.output_dir, exist_ok=True)
+
+    def _get_output_dir(self):
+        output_dir = self.output_dir or current_app.config["PDF_OUTPUT_FOLDER"]
+        output_dir = Path(output_dir).resolve()
+        output_dir.mkdir(parents=True, exist_ok=True)
+        return str(output_dir)
 
     def get_best_field_value(self, app_id, field_name):
         """
@@ -103,7 +110,7 @@ class PDFService:
             return {"status": "ERROR", "message": "Application not found"}
 
         filename = f"{application_id}_verification_draft.pdf"
-        filepath = os.path.join(self.output_dir, filename)
+        filepath = os.path.join(self._get_output_dir(), filename)
 
         doc = SimpleDocTemplate(
             filepath,

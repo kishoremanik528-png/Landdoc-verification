@@ -18,7 +18,7 @@ import ApplicantAuthPage from './pages/ApplicantAuthPage';
 import ApplicantDashboardPage from './pages/ApplicantDashboardPage';
 import ApplicantNewAppPage from './pages/ApplicantNewAppPage';
 
-import { getNotifications } from './services/api';
+import { clearAuthToken, getAuthToken, getNotifications } from './services/api';
 
 const OFFICER_STORAGE_KEY = 'landguard_officer';
 const APPLICANT_STORAGE_KEY = 'landguard_applicant';
@@ -45,7 +45,7 @@ const App = () => {
 
   // Officer Session
   const [isOfficerLoggedIn, setIsOfficerLoggedIn] = useState(() => {
-    try { return !!localStorage.getItem(OFFICER_STORAGE_KEY); } catch { return false; }
+    try { return !!localStorage.getItem(OFFICER_STORAGE_KEY) && !!getAuthToken(); } catch { return false; }
   });
   const [officer, setOfficer] = useState(() => {
     try {
@@ -56,7 +56,7 @@ const App = () => {
 
   // Applicant Session
   const [isApplicantLoggedIn, setIsApplicantLoggedIn] = useState(() => {
-    try { return !!localStorage.getItem(APPLICANT_STORAGE_KEY); } catch { return false; }
+    try { return !!localStorage.getItem(APPLICANT_STORAGE_KEY) && !!getAuthToken(); } catch { return false; }
   });
   const [applicant, setApplicant] = useState(() => {
     try {
@@ -93,6 +93,7 @@ const App = () => {
   const unreadCount = notifications.filter(n => !n.is_read).length;
 
   const handleOfficerLoginSuccess = (officerData) => {
+    try { localStorage.removeItem(APPLICANT_STORAGE_KEY); } catch {}
     setOfficer(officerData);
     setIsOfficerLoggedIn(true);
     setOfficerTab('dashboard');
@@ -108,9 +109,11 @@ const App = () => {
     setOfficer(defaultOfficer);
     setOfficerTab('dashboard');
     try { localStorage.removeItem(OFFICER_STORAGE_KEY); } catch {}
+    clearAuthToken();
   };
 
   const handleApplicantAuthSuccess = (applicantData) => {
+    try { localStorage.removeItem(OFFICER_STORAGE_KEY); } catch {}
     setApplicant(applicantData);
     setIsApplicantLoggedIn(true);
     setApplicantTab('dashboard');
@@ -126,6 +129,7 @@ const App = () => {
     setApplicant(defaultApplicant);
     setApplicantTab('dashboard');
     try { localStorage.removeItem(APPLICANT_STORAGE_KEY); } catch {}
+    clearAuthToken();
   };
 
   const handleProcessingStarted = (appId) => {

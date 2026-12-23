@@ -12,6 +12,7 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import GovernmentLogo from '../components/GovernmentLogo';
+import { officerLogin } from '../services/api';
 
 const LoginPage = ({ onLoginSuccess }) => {
   const [officerName, setOfficerName] = useState('Kishore Manik');
@@ -19,29 +20,30 @@ const LoginPage = ({ onLoginSuccess }) => {
   const [role, setRole] = useState('Verification Officer');
   const [district, setDistrict] = useState('Trichy');
   const [taluk, setTaluk] = useState('Trichy');
-  const [password, setPassword] = useState('••••••••');
+  const [password, setPassword] = useState('');
   const [department, setDepartment] = useState('Revenue Department');
   const [language, setLanguage] = useState('en');
   const [loading, setLoading] = useState(false);
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
     setLoading(true);
-    setTimeout(() => {
+    try {
+      const response = await officerLogin({
+        officer_name: officerName,
+        officer_id: officerId,
+        password,
+        district,
+        taluk,
+      });
       setLoading(false);
       if (onLoginSuccess) {
-        onLoginSuccess({
-          id: officerId,
-          name: officerName.trim() || "Kishore Manik",
-          role: role || "Verification Officer",
-          department: department,
-          officer_id: officerId,
-          district: district,
-          taluk: taluk,
-          email: `${(officerName.trim() || "officer").toLowerCase().replace(/\s+/g, '.')}@tn.gov.in`
-        });
+        onLoginSuccess({ ...response.officer, department: response.officer.department || department, role: role || response.officer.role });
       }
-    }, 500);
+    } catch (err) {
+      alert(err.response?.data?.message || 'Authentication failed.');
+      setLoading(false);
+    }
   };
 
   const featureCards = [

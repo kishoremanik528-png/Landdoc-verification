@@ -28,3 +28,14 @@ generated_pdfs/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Additional local-only configuration and test caches
+.env.*
+**/.env.*
+!.env.example
+!**/.env.example
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+backend/data/
+uploads/

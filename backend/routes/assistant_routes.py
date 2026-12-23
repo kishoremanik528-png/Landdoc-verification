@@ -3,12 +3,14 @@ from models.application import Application
 from models.verification_result import VerificationResult
 from ai_modules.voice_assistant import VoiceAssistantAI
 from ai_modules.document_simplifier import DocumentSimplifierAI
+from utils.auth import can_access_application, require_auth
 
 assistant_bp = Blueprint('assistant_routes', __name__)
 voice_assistant = VoiceAssistantAI()
 doc_simplifier = DocumentSimplifierAI()
 
 @assistant_bp.route('/api/assistant/chat', methods=['POST'])
+@require_auth('APPLICANT', 'OFFICER')
 def assistant_chat():
     data = request.get_json() or {}
     message = data.get('message', '')
@@ -18,6 +20,8 @@ def assistant_chat():
     if app_id_str:
         app = Application.query.filter_by(application_id=app_id_str).first()
         if app:
+            if not can_access_application(app):
+                return jsonify({"success": False, "message": "You are not authorized to access this application."}), 403
             vr_list = [v.to_dict() for v in VerificationResult.query.filter_by(application_id=app.id).all()]
             mismatches = [v for v in vr_list if v.get('verification_status') == 'MISMATCH']
             context = {
@@ -32,6 +36,7 @@ def assistant_chat():
     return jsonify({"success": True, "response": res}), 200
 
 @assistant_bp.route('/api/assistant/context', methods=['POST'])
+@require_auth('APPLICANT', 'OFFICER')
 def assistant_context_help():
     data = request.get_json() or {}
     app_id_str = data.get('application_id')
@@ -42,6 +47,8 @@ def assistant_context_help():
     app = Application.query.filter_by(application_id=app_id_str).first()
     if not app:
         return jsonify({"success": False, "message": "Application not found"}), 404
+    if not can_access_application(app):
+        return jsonify({"success": False, "message": "You are not authorized to access this application."}), 403
 
     vr_list = [v.to_dict() for v in VerificationResult.query.filter_by(application_id=app.id).all()]
     mismatches = [v for v in vr_list if v.get('verification_status') == 'MISMATCH']
@@ -58,6 +65,7 @@ def assistant_context_help():
     }), 200
 
 @assistant_bp.route('/api/assistant/simplify', methods=['POST'])
+@require_auth('APPLICANT', 'OFFICER')
 def simplify_text():
     data = request.get_json() or {}
     raw_text = data.get('text', '')

@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: landguard-api
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT
+    disk:
+      name: landguard-data
+      mountPath: /opt/render/project/src/backend/data
+      sizeGB: 1
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: SECRET_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: DATA_DIR
+        value: /opt/render/project/src/backend/data
+      - key: UPLOAD_FOLDER
+        value: /opt/render/project/src/backend/data/uploads
+      - key: PDF_OUTPUT_FOLDER
+        value: /opt/render/project/src/backend/data/generated_pdfs
+      - key: AUTO_CREATE_SCHEMA
+        value: "false"
+      - key: AUTO_MIGRATE
+        value: "true"
+      - key: ALLOW_DEMO_AUTH
+        value: "false"
+      - key: DEFAULT_OFFICER_ID
+        value: OFF-TN-9081
+      - key: DEFAULT_OFFICER_PASSWORD
+        sync: false

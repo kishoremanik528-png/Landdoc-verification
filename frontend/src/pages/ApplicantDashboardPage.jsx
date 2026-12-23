@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { UserCheck, FileText, Download, CheckCircle2, Clock, XCircle, AlertTriangle, Plus, Eye, Phone } from 'lucide-react';
-import { getApplicationsHistory } from '../services/api';
+import { downloadApplicationPdf, getApplicationsHistory } from '../services/api';
 import ApplicantStatusStepper from '../components/ApplicantStatusStepper';
 
 const ApplicantDashboardPage = ({ applicant, onStartNewApp }) => {
@@ -37,9 +37,12 @@ const ApplicantDashboardPage = ({ applicant, onStartNewApp }) => {
   const rejectedCount = applications.filter(a => a.status === 'REJECTED').length;
   const changesRequestedCount = applications.filter(a => a.status === 'CHANGES_REQUESTED').length;
 
-  const handleDownloadPDF = (appId) => {
-    const url = `http://127.0.0.1:5000/api/applications/${appId}/document`;
-    window.open(url, '_blank');
+  const handleDownloadPDF = async (appId) => {
+    try {
+      await downloadApplicationPdf(appId);
+    } catch (error) {
+      alert(error.response?.data?.message || 'PDF download failed.');
+    }
   };
 
   const getStatusBadge = (status) => {

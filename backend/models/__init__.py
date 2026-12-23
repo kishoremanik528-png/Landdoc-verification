@@ -14,6 +14,7 @@ from models.data_correction import DataCorrection
 from models.workflow_approval import WorkflowApproval
 from models.ai_finding import AiFinding
 from models.sms_log import SmsLog
+from models.applicant import Applicant
 
 __all__ = [
     'Application',

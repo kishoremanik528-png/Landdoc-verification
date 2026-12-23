@@ -5,11 +5,13 @@ from models.application import Application
 from models.document import Document
 from services.orchestrator import AIOrchestrator
 from utils.demo_data import DEMO_SCENARIOS
+from utils.auth import require_auth
 
 demo_bp = Blueprint('demo_routes', __name__)
 orchestrator = AIOrchestrator()
 
 @demo_bp.route('/api/demo/scenarios', methods=['GET'])
+@require_auth('OFFICER')
 def list_demo_scenarios():
     scenarios = []
     for s_key, s_data in DEMO_SCENARIOS.items():
@@ -24,6 +26,7 @@ def list_demo_scenarios():
     return jsonify({"success": True, "scenarios": scenarios}), 200
 
 @demo_bp.route('/api/demo/scenarios/<scenario_key>/run', methods=['POST'])
+@require_auth('OFFICER')
 def run_demo_scenario(scenario_key):
     s_data = DEMO_SCENARIOS.get(scenario_key)
     if not s_data:
@@ -70,6 +73,7 @@ def run_demo_scenario(scenario_key):
     }), 201
 
 @demo_bp.route('/api/demo/seed', methods=['POST'])
+@require_auth('OFFICER')
 def seed_all_scenarios():
     created = []
     for s_key in DEMO_SCENARIOS.keys():

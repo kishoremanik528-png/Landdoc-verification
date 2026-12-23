@@ -6,23 +6,33 @@ from models.module_result import ModuleResult
 from models.ownership_record import OwnershipRecord
 from services.orchestrator import AIOrchestrator
 from services.summary_service import SummaryService
+from utils.auth import can_access_application, require_auth
 
 verification_bp = Blueprint('verification_routes', __name__)
 orchestrator = AIOrchestrator()
 summary_service = SummaryService()
 
 @verification_bp.route('/api/applications/<application_id>/process', methods=['POST'])
+@require_auth('APPLICANT', 'OFFICER')
 def trigger_processing(application_id):
+    app = Application.query.filter_by(application_id=application_id).first()
+    if not app:
+        return jsonify({"success": False, "message": "Application not found"}), 404
+    if not can_access_application(app):
+        return jsonify({"success": False, "message": "You are not authorized to process this application."}), 403
     res = orchestrator.process_application(application_id)
     if res.get('status') == 'ERROR':
         return jsonify({"success": False, "message": res.get('message')}), 400
     return jsonify({"success": True, "data": res}), 200
 
 @verification_bp.route('/api/applications/<application_id>/results', methods=['GET'])
+@require_auth('APPLICANT', 'OFFICER')
 def get_verification_results(application_id):
     app = Application.query.filter_by(application_id=application_id).first()
     if not app:
         return jsonify({"success": False, "message": "Application not found"}), 404
+    if not can_access_application(app):
+        return jsonify({"success": False, "message": "You are not authorized to access this application."}), 403
 
     vr_list = [v.to_dict() for v in VerificationResult.query.filter_by(application_id=app.id).all()]
     ra = RiskAnalysis.query.filter_by(application_id=app.id).first()
@@ -50,10 +60,13 @@ def get_verification_results(application_id):
     }), 200
 
 @verification_bp.route('/api/applications/<application_id>/summary', methods=['GET'])
+@require_auth('APPLICANT', 'OFFICER')
 def get_application_summary(application_id):
     app = Application.query.filter_by(application_id=application_id).first()
     if not app:
         return jsonify({"success": False, "message": "Application not found"}), 404
+    if not can_access_application(app):
+        return jsonify({"success": False, "message": "You are not authorized to access this application."}), 403
 
     summary_data = summary_service.build_case_summary(app.id)
     return jsonify({"success": True, "summary": summary_data}), 200

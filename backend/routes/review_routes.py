@@ -9,10 +9,12 @@ from services.sms_service import (
     normalize_phone_number,
     reload_config
 )
+from utils.auth import require_auth
 
 review_bp = Blueprint('review_routes', __name__)
 
 @review_bp.route('/api/applications/<application_id>/review', methods=['POST'])
+@require_auth('OFFICER')
 def submit_officer_review(application_id):
     app = Application.query.filter_by(application_id=application_id).first()
     if not app:
@@ -87,6 +89,7 @@ def submit_officer_review(application_id):
 
 
 @review_bp.route('/api/applications/<application_id>/review', methods=['GET'])
+@require_auth('OFFICER')
 def get_officer_reviews(application_id):
     app = Application.query.filter_by(application_id=application_id).first()
     if not app:
@@ -97,6 +100,7 @@ def get_officer_reviews(application_id):
 
 
 @review_bp.route('/api/test-sms', methods=['POST'])
+@require_auth('OFFICER')
 def test_sms_endpoint():
     """Development test endpoint to test Twilio SMS API directly."""
     data = request.get_json() or {}

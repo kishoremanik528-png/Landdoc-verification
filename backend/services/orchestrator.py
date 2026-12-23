@@ -247,6 +247,8 @@ class AIOrchestrator:
         doc_extracted_map = {}
 
         docs_for_tampering = []
+        processing_warnings = []
+        extraction_failed = False
 
 
         # --------------------------------------------------
@@ -308,6 +310,20 @@ class AIOrchestrator:
                         )
                     )
 
+                    if extraction_result.get("status") != "SUCCESS":
+                        extraction_failed = True
+                        document.processing_status = "FAILED"
+                        document.ocr_status = (
+                            "REQUIRED"
+                            if extraction_result.get("status") == "OCR_REQUIRED"
+                            else "FAILED"
+                        )
+                        document.extraction_confidence = 0.0
+                        processing_warnings.extend(
+                            extraction_result.get("warnings", [])
+                        )
+                        continue
+
 
                     raw_fields = (
                         extraction_result.get(
@@ -322,6 +338,8 @@ class AIOrchestrator:
                 # ------------------------------------------
 
                 if (
+                    not file_exists
+                    and
                     not raw_fields
                     and document.original_file_name
                     in scenario_field_index
@@ -333,6 +351,16 @@ class AIOrchestrator:
                             document.original_file_name
                         ]
                     )
+
+                if file_exists and not raw_fields:
+                    extraction_failed = True
+                    document.processing_status = "FAILED"
+                    document.ocr_status = "MANUAL_REVIEW"
+                    document.extraction_confidence = 0.0
+                    processing_warnings.append(
+                        f"No verifiable land fields were extracted from {document.original_file_name}."
+                    )
+                    continue
 
 
                 # ------------------------------------------
@@ -557,6 +585,25 @@ class AIOrchestrator:
                             12000
 
                     })
+
+        if not doc_records:
+            app_record.processing_status = "FAILED"
+            app_record.status = "REVIEW_REQUIRED"
+            db.session.commit()
+            return {
+                "status": "ERROR",
+                "message": "No documents are available for verification.",
+            }
+
+        if extraction_failed or not any(doc_extracted_map.values()):
+            app_record.processing_status = "FAILED"
+            app_record.status = "REVIEW_REQUIRED"
+            db.session.commit()
+            return {
+                "status": "ERROR",
+                "message": "Document verification could not complete. OCR or manual review is required.",
+                "warnings": processing_warnings,
+            }
 
 
         # ==================================================

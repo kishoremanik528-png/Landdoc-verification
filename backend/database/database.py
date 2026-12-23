@@ -1,9 +1,10 @@
-# pyrefly: ignore [missing-import]
+from flask_migrate import Migrate
 from flask_sqlalchemy import SQLAlchemy
 import sqlite3
 import os
 
 db = SQLAlchemy()
+migrate = Migrate()
 
 
 def _migrate_schema(app):
@@ -78,6 +79,15 @@ def _migrate_schema(app):
 
 def init_db(app):
     db.init_app(app)
+    migrate.init_app(app, db)
     with app.app_context():
-        _migrate_schema(app)
-        db.create_all()
+        # The legacy additive sync is intentionally limited to local SQLite.
+        # PostgreSQL schema changes must go through Flask-Migrate migrations.
+        if db.engine.url.get_backend_name() == 'sqlite':
+            _migrate_schema(app)
+        if app.config.get("AUTO_MIGRATE", False):
+            from flask_migrate import upgrade
+
+            upgrade()
+        elif app.config.get("AUTO_CREATE_SCHEMA", True):
+            db.create_all()

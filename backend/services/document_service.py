@@ -1,10 +1,14 @@
 
+import logging
 import uuid
 
 from database.database import db
 from models.document import Document
 from models.application import Application
 from utils.file_utils import save_uploaded_file
+
+
+logger = logging.getLogger(__name__)
 
 
 class DocumentService:
@@ -14,7 +18,8 @@ class DocumentService:
         app_id_str,
         file_obj,
         document_type,
-        upload_folder
+        upload_folder,
+        max_size=None,
     ):
         """
         Add an uploaded document to an existing application.
@@ -33,7 +38,8 @@ class DocumentService:
             file_meta = save_uploaded_file(
                 file_obj=file_obj,
                 upload_folder=upload_folder,
-                sub_folder=f"app_{application.id}"
+                sub_folder=f"app_{application.id}",
+                max_size=max_size,
             )
 
             # Create database document record
@@ -58,4 +64,5 @@ class DocumentService:
             # Rollback database changes if an error occurs
             db.session.rollback()
 
-            return None, str(error)
+            logger.exception("Document upload failed")
+            return None, "The document could not be stored. Please try again."

@@ -1,13 +1,39 @@
 import axios from 'axios';
 
-const API_BASE_URL = 'http://127.0.0.1:5000/api';
+const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:5000/api'
+).replace(/\/$/, '');
+const AUTH_TOKEN_KEY = 'landguard_auth_token';
 
 const api = axios.create({
   baseURL: API_BASE_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
 });
+
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem(AUTH_TOKEN_KEY);
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem(AUTH_TOKEN_KEY);
+    }
+    return Promise.reject(error);
+  },
+);
+
+const saveAuthResponse = (data) => {
+  if (data?.token) localStorage.setItem(AUTH_TOKEN_KEY, data.token);
+  return data;
+};
+
+export const clearAuthToken = () => localStorage.removeItem(AUTH_TOKEN_KEY);
+export const getAuthToken = () => localStorage.getItem(AUTH_TOKEN_KEY);
 
 export const createApplication = async (dataOrName, phoneNumber) => {
   const payload = typeof dataOrName === 'object' ? dataOrName : { applicant_name: dataOrName, phone_number: phoneNumber };
@@ -27,17 +53,17 @@ export const getApplications = getApplicationsHistory;
 
 export const applicantLogin = async (data) => {
   const res = await api.post('/auth/applicant/login', data);
-  return res.data;
+  return saveAuthResponse(res.data);
 };
 
 export const applicantRegister = async (data) => {
   const res = await api.post('/auth/applicant/register', data);
-  return res.data;
+  return saveAuthResponse(res.data);
 };
 
 export const officerLogin = async (data) => {
   const res = await api.post('/auth/officer/login', data);
-  return res.data;
+  return saveAuthResponse(res.data);
 };
 
 export const getApplicationDetails = async (appId) => {
@@ -50,10 +76,23 @@ export const uploadDocument = async (appId, fileObj, docType) => {
   formData.append('file', fileObj);
   formData.append('document_type', docType);
 
-  const res = await axios.post(`${API_BASE_URL}/applications/${appId}/documents`, formData, {
-    headers: { 'Content-Type': 'multipart/form-data' }
-  });
+  const res = await api.post(`/applications/${appId}/documents`, formData);
   return res.data;
+};
+
+export const downloadApplicationPdf = async (appId) => {
+  const res = await api.get(`/applications/${appId}/document`, { responseType: 'blob' });
+  const contentDisposition = res.headers['content-disposition'] || '';
+  const filenameMatch = contentDisposition.match(/filename="?([^";]+)"?/i);
+  const filename = filenameMatch?.[1] || `${appId}_verification.pdf`;
+  const objectUrl = URL.createObjectURL(res.data);
+  const anchor = document.createElement('a');
+  anchor.href = objectUrl;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(objectUrl);
 };
 
 export const triggerProcessing = async (appId) => {

@@ -12,6 +12,19 @@ class DocumentIntelligenceAI:
 
     def process_document(self, file_path, document_type_hint=None):
         raw_text = self._extract_raw_text(file_path)
+        if not raw_text.strip():
+            extension = file_path.rsplit('.', 1)[-1].lower() if '.' in file_path else ''
+            return {
+                "module": "document_intelligence",
+                "status": "OCR_REQUIRED" if extension in {"pdf", "jpg", "jpeg", "png"} else "FAILED",
+                "confidence": 0.0,
+                "document_type": (document_type_hint or "UNKNOWN").upper(),
+                "raw_text": "",
+                "extracted_fields": {},
+                "warnings": [
+                    "No machine-readable text was extracted. This document requires OCR or manual review."
+                ],
+            }
         doc_type = self._classify_document_type(raw_text, hint=document_type_hint)
         extracted_fields = self._extract_land_fields(raw_text)
 
@@ -42,14 +55,11 @@ class DocumentIntelligenceAI:
                 if text.strip():
                     return text
             except Exception:
-                pass
-        
-        # Fallback reading text if plain text or mocked file
-        try:
-            with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
-                return f.read()
-        except Exception:
-            return f"Sample text extracted from {os.path.basename(file_path)}"
+                return ""
+
+        # Images require a separately installed OCR engine (for example Tesseract).
+        # Never decode binary image bytes as text, because that can create false fields.
+        return ""
 
     def _classify_document_type(self, text, hint=None):
         if hint and hint.upper() in self.SUPPORTED_DOC_TYPES:
